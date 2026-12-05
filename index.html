@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalImage — Private Image Converter & Compressor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-8 font-sans">
+
+  <!-- Header -->
+  <header class="text-center max-w-2xl mb-8">
+    <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-pink-400 to-amber-400 bg-clip-text text-transparent">
+      LocalImage Converter
+    </h1>
+    <p class="text-slate-400 mt-2 text-sm sm:text-base">
+      Convert & compress images to WebP, JPG, or PNG. 100% private, runs in your browser.
+    </p>
+  </header>
+
+  <!-- Main Card -->
+  <main class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6">
+    
+    <!-- File Input -->
+    <div>
+      <label class="block text-sm font-medium text-slate-300 mb-2">Select Images (PNG, JPG, WebP, etc.)</label>
+      <input type="file" id="img-input" accept="image/*" multiple
+        class="block w-full text-sm text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-pink-600 file:text-white hover:file:bg-pink-500 cursor-pointer bg-slate-800 rounded-lg border border-slate-700" />
+    </div>
+
+    <!-- Settings -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-300 mb-2">Output Format</label>
+        <select id="format-select" class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-pink-500">
+          <option value="image/webp">WebP (Smallest & Modern)</option>
+          <option value="image/jpeg">JPEG (Best for Photos)</option>
+          <option value="image/png">PNG (Lossless / Transparent)</option>
+        </select>
+      </div>
+
+      <div>
+        <div class="flex justify-between text-sm mb-2">
+          <span class="text-slate-300 font-medium">Quality</span>
+          <span id="quality-val" class="text-pink-400 font-semibold">80%</span>
+        </div>
+        <input type="range" id="quality-slider" min="0.1" max="1.0" step="0.05" value="0.8"
+          oninput="document.getElementById('quality-val').innerText = Math.round(this.value * 100) + '%'"
+          class="w-full accent-pink-500 cursor-pointer mt-2" />
+      </div>
+    </div>
+
+    <!-- Convert Button -->
+    <button onclick="convertImages()" class="w-full py-3 bg-gradient-to-r from-pink-600 to-amber-600 hover:from-pink-500 hover:to-amber-500 rounded-xl font-semibold transition shadow-lg">
+      Convert Images
+    </button>
+
+    <!-- Results List -->
+    <div id="results" class="space-y-3 hidden">
+      <h2 class="text-sm font-semibold text-slate-300 border-b border-slate-800 pb-2">Converted Files:</h2>
+      <div id="results-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    </div>
+
+  </main>
+
+  <footer class="mt-8 text-xs text-slate-500 text-center">
+    Hosted on GitHub Pages • 100% Client-Side HTML5 Canvas
+  </footer>
+
+  <script>
+    function convertImages() {
+      const files = document.getElementById('img-input').files;
+      if (files.length === 0) return alert('Please select at least one image.');
+
+      const format = document.getElementById('format-select').value;
+      const quality = parseFloat(document.getElementById('quality-slider').value);
+      const ext = format.split('/')[1].replace('jpeg', 'jpg');
+
+      const resultsDiv = document.getElementById('results');
+      const list = document.getElementById('results-list');
+      list.innerHTML = '';
+      resultsDiv.classList.remove('hidden');
+
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+
+            // Fill white background if converting transparent PNG to JPEG
+            if (format === 'image/jpeg') {
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(img, 0, 0);
+
+            canvas.toBlob((blob) => {
+              const url = URL.createObjectURL(blob);
+              const newName = file.name.replace(/\.[^/.]+$/, '') + '.' + ext;
+              const oldKB = (file.size / 1024).toFixed(1);
+              const newKB = (blob.size / 1024).toFixed(1);
+
+              const item = document.createElement('div');
+              item.className = 'flex items-center justify-between bg-slate-800/70 p-3 rounded-lg border border-slate-700 text-sm';
+              item.innerHTML = `
+                <div class="truncate pr-3">
+                  <p class="font-medium text-slate-200 truncate">${newName}</p>
+                  <p class="text-xs text-slate-400">${oldKB} KB → <span class="text-emerald-400 font-semibold">${newKB} KB</span></p>
+                </div>
+                <a href="${url}" download="${newName}" class="px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white text-xs font-semibold rounded-lg shrink-0 transition">
+                  Download
+                </a>
+              `;
+              list.appendChild(item);
+            }, format, quality);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  </script>
+</body>
+</html>
+
